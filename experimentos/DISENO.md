@@ -301,3 +301,42 @@ archivo entero (`E1-18317`, `E1-2876`, `E1-28778`, `E1-32878`, `E1-33329`, `E1-3
 - El notebook de Kaggle tiene una celda piloto (5 casos de E2 con Lc-4) que detiene la corrida
   si menos de 3 respuestas traen un bloque de código cambiado.
 - Diferencia de entorno: Kaggle usó torch 2.11.0+cu130 y la laptop torch 2.6.0+cu124.
+
+## 12. Resultados de CodeLlama-7B con plantilla de chat (Kaggle T4, 29 nov. 2026)
+
+El piloto pasó. El formato ahora es correcto:
+- Todas las respuestas válidas traen un bloque de código.
+- No hay texto sin sentido.
+- Solo 2–10 de 150 llegan al tope de 512 tokens.
+- Solo el 1–6 % de los parches son idénticos al original (antes 39 %).
+
+E1 tiene n = 141 y E2 n = 49. La línea base es Lc-16.
+
+| | Lc-16 | Lc-8 | Lc-4 |
+|---|---|---|---|
+| Cambio válido E1 | 92,9 % | 91,5 % (p = 0,77) | 87,9 % (p = 0,12) |
+| CodeBLEU E1 | 0,628 | 0,625 (p = 0,37) | 0,615 (p = 0,87) |
+| ROUGE-L E1 | 0,656 | 0,657 | 0,653 (p = 0,93) |
+| Hallazgo introducido E1 | 5,0 % | 5,0 % | 2,8 % |
+| Reparación segura E2 | **30,6 %** | 26,5 % (p = 0,69) | 22,4 % (p = 0,42) |
+| Jaccard de reparados (RQ4) | — | 0,65 | **0,30** |
+| Hallazgo introducido E2 | 6,1 % | 4,1 % | 4,1 % |
+| Memoria del modelo | 12 853 MiB | 6 688 (−48 %) | 3 697 (−71 %) |
+| ms/token (T4) | 60,9 ± 0,0 | 135,9 (×2,23) | 50,5 (×0,83) |
+
+Lectura:
+1. **Ninguna diferencia de calidad es significativa** frente a FP16, en ningún modelo, salvo
+   CodeBLEU y ROUGE-L de Qwen a 4 bits.
+2. **La reparación segura en E2 baja de forma monótona** con los bits: 30,6 → 26,5 → 22,4 %. Con
+   49 casos la prueba tiene poca potencia (9 pérdidas frente a 5 ganancias a 4 bits).
+3. **RQ4:** a 4 bits solo el 30 % de los casos reparados coincide con FP16. El modelo
+   cuantizado no repara "lo mismo, pero menos": repara otros casos. A 8 bits coincide el 65 %.
+4. **Costo:** en la T4, 4 bits es más rápido que FP16, a diferencia de la RTX 3050 con Qwen
+   (×1,4 más lento). 8 bits es el más lento en los dos equipos.
+5. **Plantilla de chat frente a prompt crudo (L-16 frente a Lc-16):**
+   - la reparación segura en E2 pasa de 12,2 % a 30,6 %;
+   - el CodeBLEU de E1 baja de 0,708 a 0,628, porque el modelo deja de copiar la entrada;
+   - la línea base de copia (0,790) supera a todas las configuraciones. CodeBLEU y ROUGE-L no
+     sirven para juzgar reparaciones en este conjunto.
+6. El efecto "elimina el hallazgo borrando la función" (Qwen-4) casi no aparece en CodeLlama:
+   1–2 casos por configuración.

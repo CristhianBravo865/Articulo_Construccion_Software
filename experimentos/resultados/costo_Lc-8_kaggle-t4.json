@@ -1,0 +1,23 @@
+{
+  "config": "Lc-8",
+  "modelo": "codellama/CodeLlama-7b-Instruct-hf",
+  "bits": 8,
+  "plantilla": "chat",
+  "hardware": "kaggle-t4",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "prompts": 10,
+  "tokens_por_prompt": 128,
+  "repeticiones": 3,
+  "segundos_carga": 28.4,
+  "memoria_modelo_mib": 6687.9,
+  "vram_pico_mib": 6886.1,
+  "ms_por_token_media": 135.89,
+  "ms_por_token_desv": 0.27,
+  "tokens_por_seg": 7.36,
+  "ms_por_token_reps": [
+    135.59,
+    136.12,
+    135.96
+  ]
+}
