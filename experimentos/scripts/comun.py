@@ -53,9 +53,9 @@ def construir_entrada(tok, codigo_vulnerable: str, plantilla: str = "cruda"):
     raise ValueError(f"plantilla desconocida: {plantilla}")
 
 
-def _recortar_prosa(bloque: str) -> str | None:
+def _recortar_prosa_i(bloque: str) -> tuple[str, int] | None:
     """Quita lineas iniciales de prosa hasta que el resto sea Python con al menos una
-    sentencia (un bloque con solo comentarios no cuenta)."""
+    sentencia (un bloque con solo comentarios no cuenta). Devuelve (codigo, lineas quitadas)."""
     lineas = bloque.strip("\n").splitlines()
     for i in range(min(len(lineas), 6)):
         resto = "\n".join(lineas[i:]).strip("\n")
@@ -63,10 +63,15 @@ def _recortar_prosa(bloque: str) -> str | None:
             continue
         try:
             if ast.parse(normalizar(resto)).body:
-                return resto
+                return resto, i
         except (SyntaxError, ValueError):
             pass
     return None
+
+
+def _recortar_prosa(bloque: str) -> str | None:
+    r = _recortar_prosa_i(bloque)
+    return r[0] if r else None
 
 
 _FENCE = re.compile(r"^\s*```.*$", re.M)
@@ -104,6 +109,19 @@ def extraer_codigo(respuesta: str) -> str:
     if candidatos:
         return candidatos[0].strip("\n")
     return texto.strip("\n")
+
+
+def info_extraccion(respuesta: str) -> dict:
+    """Como extraer_codigo, pero dice de donde salio el parche (revision por pares, B-m2):
+    indice del bloque elegido (0 = el primero), lineas iniciales de prosa quitadas y si hubo
+    que recurrir al respaldo (ningun bloque valido)."""
+    candidatos = segmentos(respuesta, incluir_abierto=True)
+    for i, b in enumerate(candidatos):
+        r = _recortar_prosa_i(b)
+        if r:
+            return {"bloque": i, "lineas_quitadas": r[1], "respaldo": False,
+                    "n_bloques": len(candidatos)}
+    return {"bloque": None, "lineas_quitadas": 0, "respaldo": True, "n_bloques": len(candidatos)}
 
 
 def normalizar(codigo: str) -> str:
@@ -177,6 +195,93 @@ def bandit_lote(codigos: dict[str, str]) -> dict[str, list[str] | None]:
             if res[k] is not None:
                 res[k].append(x["test_id"])
     return {k: (sorted(v) if v is not None else None) for k, v in res.items()}
+
+
+# --- Semgrep (segundo analizador, revision por pares B-M3) ---------------------------------
+# Reglas oficiales de semgrep-rules fijadas a un commit. Se usan solo las reglas de Python con
+# metadata.category == security. Las reglas no se redistribuyen: se descargan al usarlas.
+SEMGREP_RULES_URL = "https://github.com/semgrep/semgrep-rules.git"
+SEMGREP_RULES_COMMIT = "8eb1ac1eaf0926a8b0434a68552f74edcda40db4"  # 5 dic. 2026
+PREFIJO_SEMGREP = "S:"
+
+
+def reglas_semgrep() -> Path:
+    """Devuelve un YAML con las reglas de seguridad de Python (lo crea la primera vez)."""
+    import yaml
+    destino = RAIZ / "datos" / "semgrep_python_seguridad.yaml"
+    if destino.exists():
+        return destino
+    repo = RAIZ / ".semgrep-rules"
+    if not (repo / "python").exists():
+        repo.mkdir(parents=True, exist_ok=True)
+        for cmd in (["git", "init", "-q"],
+                    ["git", "remote", "add", "origin", SEMGREP_RULES_URL],
+                    ["git", "fetch", "-q", "--depth", "1", "origin", SEMGREP_RULES_COMMIT],
+                    ["git", "checkout", "-q", "FETCH_HEAD"]):
+            subprocess.run(cmd, cwd=repo, check=True)
+    reglas = []
+    for f in sorted((repo / "python").rglob("*.yaml")):
+        try:
+            doc = yaml.safe_load(f.read_text(encoding="utf-8"))
+        except yaml.YAMLError:
+            continue
+        for r in (doc or {}).get("rules", []) if isinstance(doc, dict) else []:
+            meta = r.get("metadata") or {}
+            if meta.get("category") == "security" and "python" in [l.lower() for l in r.get("languages", [])]:
+                reglas.append(r)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(yaml.safe_dump({"rules": reglas}, allow_unicode=True, sort_keys=False),
+                       encoding="utf-8")
+    return destino
+
+
+def _semgrep_cmd() -> list[str]:
+    """Semgrep puede estar en otro entorno (en Windows conviene un venv aparte por sus
+    dependencias): se respeta la variable SEMGREP_BIN."""
+    import os
+    import shutil
+    if os.environ.get("SEMGREP_BIN"):
+        return [os.environ["SEMGREP_BIN"]]
+    exe = shutil.which("semgrep") or str(Path(sys.executable).with_name(
+        "semgrep.exe" if sys.platform == "win32" else "semgrep"))
+    return [exe]
+
+
+def semgrep_lote(codigos: dict[str, str]) -> dict[str, list[str] | None]:
+    """Ids de regla de Semgrep (con prefijo 'S:') por fragmento; None si no parsea."""
+    res = {k: None for k in codigos}
+    reglas = reglas_semgrep()
+    with tempfile.TemporaryDirectory() as d:
+        nombres = {}
+        for i, (k, cod) in enumerate(codigos.items()):
+            if es_valido(cod):
+                f = Path(d) / f"f{i}.py"
+                f.write_text(normalizar(cod), encoding="utf-8")
+                nombres[f.stem] = k
+                res[k] = []
+        if not nombres:
+            return res
+        r = subprocess.run(
+            _semgrep_cmd() + ["scan", "--config", str(reglas), "--json", "--metrics=off",
+                              "--disable-version-check", "--quiet", "--no-git-ignore", d],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        if not r.stdout.strip():
+            raise RuntimeError("Semgrep no devolvio nada (esta instalado?). stderr: " + r.stderr[-2000:])
+        datos = json.loads(r.stdout)
+        for e in datos.get("errors", []):
+            ruta = e.get("path") or ""
+            if ruta and Path(ruta).stem in nombres and e.get("level") == "error":
+                res[nombres[Path(ruta).stem]] = None
+        for x in datos["results"]:
+            k = nombres.get(Path(x["path"]).stem)
+            if k is not None and res[k] is not None:
+                res[k].append(PREFIJO_SEMGREP + x["check_id"].rsplit(".", 1)[-1])
+    return {k: (sorted(set(v)) if v is not None else None) for k, v in res.items()}
+
+
+def semgrep_ids(codigo: str) -> list[str] | None:
+    return semgrep_lote({"x": codigo})["x"]
 
 
 def leer_jsonl(ruta):

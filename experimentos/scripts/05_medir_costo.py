@@ -33,13 +33,16 @@ def main():
     c = cfg["configuraciones"][args.config]
     model_id = cfg["modelos"][c["modelo"]]
     plantilla = c.get("plantilla", "cruda")
-    prompts = [x["vulnerable"]
-               for exp in ("E1", "E2") for x in leer_jsonl(RAIZ / "datos" / f"{exp}.jsonl")[:5]]
+    # Los 5 primeros de E2 se toman del subconjunto original (con hallazgo de Bandit), para que
+    # los prompts sean los mismos que en la primera medicion aunque E2 se haya ampliado.
+    e1 = leer_jsonl(RAIZ / "datos" / "E1.jsonl")
+    e2 = [x for x in leer_jsonl(RAIZ / "datos" / "E2.jsonl") if x["bandit_objetivo"]]
+    prompts = [x["vulnerable"] for x in e1[:5] + e2[:5]]
 
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     t0 = time.perf_counter()
-    tok, modelo = cargar_modelo(model_id, c["bits"])
+    tok, modelo = cargar_modelo(model_id, c["bits"], c.get("dtype", "fp16"), c.get("atencion"))
     t_carga = time.perf_counter() - t0
     mem_modelo = torch.cuda.memory_allocated() / 2**20
 

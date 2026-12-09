@@ -35,11 +35,16 @@ class CortarTrasCodigo(StoppingCriteria):
         return any(_recortar_prosa(b) for b in bloques_cerrados(texto))
 
 
-def cargar_modelo(model_id: str, bits: int):
+def cargar_modelo(model_id: str, bits: int, dtype: str = "fp16", atencion: str | None = None):
     # dtype fp16 tambien en 8 y 4 bits: las capas no cuantizadas (embeddings, normas, lm_head)
     # quedarian en bfloat16 por defecto (config del modelo), que la T4 no soporta en hardware:
     # cada matmul se convierte bf16->fp16 y la generacion se vuelve muy lenta.
-    kw = {"device_map": "auto", "dtype": torch.float16}
+    # Las variantes de ruido (revision por pares, B-M2) cambian solo el dtype (bf16) o la
+    # implementacion de atencion (eager en lugar de sdpa): perturbaciones numericas inocuas.
+    kw = {"device_map": "auto",
+          "dtype": {"fp16": torch.float16, "bf16": torch.bfloat16}[dtype]}
+    if atencion:
+        kw["attn_implementation"] = atencion
     if bits == 16:
         pass
     elif bits == 8:
@@ -82,7 +87,7 @@ def main():
 
     torch.manual_seed(cfg["semilla"])
     t0 = time.perf_counter()
-    tok, modelo = cargar_modelo(model_id, c["bits"])
+    tok, modelo = cargar_modelo(model_id, c["bits"], c.get("dtype", "fp16"), c.get("atencion"))
     t_carga = time.perf_counter() - t0
     mem_modelo = torch.cuda.memory_allocated() / 2**20 if torch.cuda.is_available() else None
     print(f"carga {t_carga:.1f}s, memoria del modelo {mem_modelo} MiB")
@@ -114,6 +119,9 @@ def main():
                 "modelo": model_id,
                 "bits": c["bits"],
                 "plantilla": plantilla,
+                "dtype": c.get("dtype", "fp16"),
+                "atencion": c.get("atencion") or "sdpa",
+                "torch": torch.__version__,
                 "hardware": args.hardware,
                 "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
                 "tokens_entrada": int(ent["input_ids"].shape[1]),

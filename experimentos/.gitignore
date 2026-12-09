@@ -1,2 +1,4 @@
 datos/E2.jsonl
 __pycache__/
+.semgrep-rules/
+datos/semgrep_python_seguridad.yaml

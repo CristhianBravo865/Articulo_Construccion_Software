@@ -21,3 +21,14 @@ configuraciones:
   Q-16: {modelo: qwen1_5b, bits: 16}
   Q-8:  {modelo: qwen1_5b, bits: 8}
   Q-4:  {modelo: qwen1_5b, bits: 4}
+  # Revision por pares (B-M4): Qwen con su plantilla de chat (ChatML), igual que Lc-*.
+  Qc-16: {modelo: qwen1_5b, bits: 16, plantilla: chat}
+  Qc-8:  {modelo: qwen1_5b, bits: 8, plantilla: chat}
+  Qc-4:  {modelo: qwen1_5b, bits: 4, plantilla: chat}
+  # Revision por pares (B-M2): linea base de ruido numerico. Misma precision de 16 bits,
+  # solo cambia la implementacion de atencion (eager) o el dtype (bf16). Si estas variantes
+  # discrepan de FP16 tanto como NF4, el Jaccard de RQ4 no se puede atribuir a la cuantizacion.
+  # El analisis las compara con la base de su mismo prefijo (Lc-16, Qc-16).
+  Lc-16e: {modelo: codellama7b, bits: 16, plantilla: chat, atencion: eager}
+  Qc-16e: {modelo: qwen1_5b, bits: 16, plantilla: chat, atencion: eager}
+  Qc-16b: {modelo: qwen1_5b, bits: 16, plantilla: chat, dtype: bf16}
