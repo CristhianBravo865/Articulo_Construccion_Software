@@ -19,5 +19,5 @@ pandas
 statsmodels
 scipy
 # semgrep==1.188.0 se instala en un entorno aparte (fija versiones de click, jsonschema, etc.):
-#   python -m venv /tmp/sg && /tmp/sg/bin/pip install semgrep==1.188.0
+#   pip install uv && uv venv /tmp/sg && uv pip install --python /tmp/sg/bin/python semgrep==1.188.0
 #   export SEMGREP_BIN=/tmp/sg/bin/semgrep
