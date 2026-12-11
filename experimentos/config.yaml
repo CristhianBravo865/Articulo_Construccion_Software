@@ -30,5 +30,7 @@ configuraciones:
   # discrepan de FP16 tanto como NF4, el Jaccard de RQ4 no se puede atribuir a la cuantizacion.
   # El analisis las compara con la base de su mismo prefijo (Lc-16, Qc-16).
   Lc-16e: {modelo: codellama7b, bits: 16, plantilla: chat, atencion: eager}
+  Lc-16b: {modelo: codellama7b, bits: 16, plantilla: chat, dtype: bf16}
+  # Qc-16e EXCLUIDA del analisis: en la T4 las 212 respuestas salieron rotas ('!!!!...').
   Qc-16e: {modelo: qwen1_5b, bits: 16, plantilla: chat, atencion: eager}
   Qc-16b: {modelo: qwen1_5b, bits: 16, plantilla: chat, dtype: bf16}
