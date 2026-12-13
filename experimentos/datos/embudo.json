@@ -4,5 +4,12 @@
   "E1_longitud_ok": 583,
   "E1_muestra": 150,
   "E2_securityeval_total": 121,
-  "E2_con_hallazgo_bandit": 49
+  "E2_con_hallazgo_bandit": 49,
+  "E1_con_hallazgo_semgrep": 1,
+  "E1_con_objetivo_bandit_o_semgrep": 2,
+  "E2_con_hallazgo_semgrep": 45,
+  "E2_con_hallazgo_ambos": 32,
+  "E2_con_hallazgo_bandit_o_semgrep": 62,
+  "semgrep_version": "1.188.0",
+  "semgrep_rules_commit": "8eb1ac1eaf0926a8b0434a68552f74edcda40db4"
 }

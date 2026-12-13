@@ -19,7 +19,7 @@ import argparse
 import csv
 import random
 
-from comun import RAIZ, leer_jsonl, normalizar
+from comun import RAIZ, leer_csv_manual, leer_jsonl, normalizar, respuesta_manual
 
 DIR = RAIZ / "resultados" / "revision_manual"
 CONFIGS = ["Lc-16", "Lc-8", "Lc-4", "Qc-16", "Qc-8", "Qc-4"]
@@ -85,7 +85,7 @@ def exportar(hw):
             print("no se sobrescribe", ruta.name)
             continue
         with open(ruta, "w", newline="", encoding="utf-8-sig") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, delimiter=";")  # separador de Excel en espanol
             w.writerow(["clave", "funcional", "comentario"])
             for k in claves:
                 w.writerow([k["clave"], "", ""])
@@ -94,8 +94,11 @@ def exportar(hw):
 
 
 def _leer(ruta):
-    with open(ruta, encoding="utf-8-sig") as f:
-        return {r["clave"]: r["funcional"].strip().lower().replace("sí", "si") for r in csv.DictReader(f)}
+    r = {f["clave"]: respuesta_manual(f["funcional"]) for f in leer_csv_manual(ruta)}
+    malas = {k: v for k, v in r.items() if v not in ("", "si", "no", "dudoso")}
+    if malas:
+        raise SystemExit(f"{ruta.name}: use si / no / dudoso. Valores no validos: {malas}")
+    return r
 
 
 def kappa():
@@ -105,6 +108,8 @@ def kappa():
         print(f"Atencion: {len(a) - len(claves)} filas sin llenar por algun revisor")
     cats = sorted({a[k] for k in claves} | {b[k] for k in claves})
     n = len(claves)
+    if not n:
+        raise SystemExit("Ningun parche tiene las dos respuestas todavia")
     po = sum(a[k] == b[k] for k in claves) / n
     pe = sum((sum(a[k] == c for k in claves) / n) * (sum(b[k] == c for k in claves) / n)
              for c in cats)
@@ -115,10 +120,9 @@ def kappa():
     ruta = DIR / "consenso.csv"
     previo = {}
     if ruta.exists():
-        with open(ruta, encoding="utf-8-sig") as f:
-            previo = {r["clave"]: r["consenso"] for r in csv.DictReader(f)}
+        previo = {r["clave"]: respuesta_manual(r["consenso"]) for r in leer_csv_manual(ruta)}
     with open(ruta, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, delimiter=";")
         w.writerow(["clave", "id", "configs", "revisor_A", "revisor_B", "consenso"])
         for c in claves:
             cons = previo.get(c) or (a[c] if a[c] == b[c] else "")

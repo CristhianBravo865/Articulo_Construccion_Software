@@ -11,6 +11,23 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def leer_csv_manual(ruta):
+    """CSV editado a mano: Excel en espanol puede guardarlo con ';' y en cp1252."""
+    import csv
+    datos = Path(ruta).read_bytes()
+    try:
+        texto = datos.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = datos.decode("cp1252")
+    lineas = texto.splitlines()
+    sep = ";" if lineas[0].count(";") > lineas[0].count(",") else ","
+    return list(csv.DictReader(lineas, delimiter=sep))
+
+
+def respuesta_manual(v):
+    return (v or "").strip().lower().replace("í", "i")
+
+
 def cargar_config():
     import yaml
     return yaml.safe_load((RAIZ / "config.yaml").read_text(encoding="utf-8"))

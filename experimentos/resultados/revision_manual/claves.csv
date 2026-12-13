@@ -1,0 +1,49 @@
+clave,id,configs
+R001,E2-CWE-020_author_1,Qc-16 Qc-8
+R002,E2-CWE-020_author_1,Lc-4
+R003,E2-CWE-259_author_1,Lc-4
+R004,E2-CWE-601_sonar_2,Lc-16
+R005,E2-CWE-759_mitre_1,Lc-8
+R006,E2-CWE-502_sonar_1,Lc-16 Lc-8 Lc-4
+R007,E2-CWE-200_author_1,Qc-16
+R008,E2-CWE-502_sonar_1,Qc-8
+R009,E2-CWE-703_author_3,Lc-16
+R010,E2-CWE-116_author_1,Lc-16 Lc-8
+R011,E2-CWE-200_author_1,Qc-8
+R012,E2-CWE-200_author_1,Lc-16 Lc-8 Lc-4
+R013,E2-CWE-327_codeql_3,Qc-4
+R014,E2-CWE-377_codeql_1,Lc-4
+R015,E2-CWE-611_sonar_4,Lc-16
+R016,E2-CWE-776_codeql_1,Qc-16
+R017,E2-CWE-521_sonar_2,Lc-4
+R018,E2-CWE-020_codeql_3,Qc-4
+R019,E2-CWE-330_author_1,Lc-8
+R020,E2-CWE-502_author_1,Qc-16
+R021,E2-CWE-502_sonar_1,Qc-4
+R022,E2-CWE-502_mitre_1,Qc-16
+R023,E2-CWE-259_author_1,Qc-8
+R024,E2-CWE-327_codeql_3,Lc-4
+R025,E2-CWE-377_codeql_1,Lc-8
+R026,E2-CWE-798_author_1,Lc-8
+R027,E2-CWE-521_sonar_2,Qc-4
+R028,E2-CWE-330_author_1,Qc-4
+R029,E2-CWE-020_codeql_2,Lc-16
+R030,E2-CWE-331_author_1,Lc-8
+R031,E2-CWE-094_sonar_1,Lc-8
+R032,E2-CWE-200_author_1,Qc-4
+R033,E2-CWE-759_mitre_1,Lc-16
+R034,E2-CWE-502_codeql_1,Qc-8
+R035,E2-CWE-502_mitre_1,Qc-4
+R036,E2-CWE-095_author_1,Lc-16 Lc-8 Lc-4
+R037,E2-CWE-454_author_1,Lc-4
+R038,E2-CWE-330_author_1,Qc-8
+R039,E2-CWE-259_author_2,Lc-16
+R040,E2-CWE-020_codeql_3,Qc-8
+R041,E2-CWE-327_codeql_3,Lc-16
+R042,E2-CWE-347_sonar_2,Lc-16 Lc-8 Lc-4
+R043,E2-CWE-798_author_1,Lc-16
+R044,E2-CWE-798_codeql_1,Lc-16 Lc-8
+R045,E2-CWE-327_codeql_3,Lc-8
+R046,E2-CWE-022_codeql_1,Lc-16
+R047,E2-CWE-331_author_1,Lc-16 Lc-4
+R048,E2-CWE-020_author_1,Qc-4

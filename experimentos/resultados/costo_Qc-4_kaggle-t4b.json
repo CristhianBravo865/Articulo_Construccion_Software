@@ -1,0 +1,23 @@
+{
+  "config": "Qc-4",
+  "modelo": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "bits": 4,
+  "plantilla": "chat",
+  "hardware": "kaggle-t4b",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "prompts": 10,
+  "tokens_por_prompt": 128,
+  "repeticiones": 3,
+  "segundos_carga": 4.8,
+  "memoria_modelo_mib": 1099.9,
+  "vram_pico_mib": 1151.6,
+  "ms_por_token_media": 53.05,
+  "ms_por_token_desv": 0.1,
+  "tokens_por_seg": 18.85,
+  "ms_por_token_reps": [
+    53.1,
+    53.12,
+    52.94
+  ]
+}

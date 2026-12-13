@@ -20,7 +20,7 @@ from scipy.stats import rankdata, wilcoxon
 from statsmodels.stats.contingency_tables import mcnemar
 from statsmodels.stats.multitest import multipletests
 
-from comun import RAIZ, leer_jsonl
+from comun import RAIZ, leer_csv_manual, leer_jsonl, respuesta_manual
 
 BINARIAS = {"E1": ["cambio_valido", "introducida", "introducida_comb"],
             "E2": ["reparacion_segura", "reparacion_segura_sin_imports",
@@ -34,7 +34,8 @@ BOOL = ["valido", "cambio_valido", "identico_vulnerable", "conserva_funciones", 
 # (base, comparada): misma configuracion FP16 en otra GPU o en otra sesion/version de software.
 # kaggle-t4b = corridas de la revision (dic. 2026); kaggle-t4 = corridas de noviembre.
 RUIDO_HW = [("Q-16|laptop", "Q-16|kaggle-t4b"),
-            ("Lc-16|kaggle-t4", "Lc-16|kaggle-t4b")]
+            ("Lc-16|kaggle-t4", "Lc-16|kaggle-t4b"),
+            ("Qc-16|kaggle-t4b", "Qc-16|laptop")]
 
 
 def rango_biserial(a, b):
@@ -98,16 +99,18 @@ def main():
     # de dos revisores. Solo se calcula si el consenso esta completo.
     cons = RAIZ / "resultados" / "revision_manual" / "consenso.csv"
     if cons.exists():
-        import csv
-        with open(cons, encoding="utf-8-sig") as f:
-            filas_c = list(csv.DictReader(f))
+        filas_c = leer_csv_manual(cons)
         if all(r["consenso"].strip() for r in filas_c):
             funcional = {}
             for r in filas_c:
                 for cfg in r["configs"].split():
-                    funcional[(cfg, r["id"])] = r["consenso"].strip().lower() == "si"
+                    funcional[(cfg, r["id"])] = respuesta_manual(r["consenso"]) == "si"
+            revisadas = {cfg for cfg, _ in funcional}
+
             def _rsf(f):
-                if f["hardware"] != "kaggle-t4b":  # solo se revisaron las corridas nuevas
+                # solo se revisaron las configuraciones principales de las corridas nuevas
+                if (f["experimento"] != "E2" or f["hardware"] != "kaggle-t4b"
+                        or f["config"] not in revisadas):
                     return None
                 seg = f.get("reparacion_segura_comb")
                 if seg is None or (isinstance(seg, float) and np.isnan(seg)):
